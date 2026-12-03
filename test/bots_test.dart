@@ -306,7 +306,7 @@ void main() {
       expect(find.text('Working…'), findsOneWidget);
       expect(find.text('Idle'), findsOneWidget);
       final working = tester.widget<Text>(find.text('Working…'));
-      expect(working.style!.color, D.accent);
+      expect(working.style!.color, D.accentInk);
       expect(tester.widget<Text>(find.text('Idle')).style!.color, D.faint);
     });
 

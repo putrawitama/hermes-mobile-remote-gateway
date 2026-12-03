@@ -7,34 +7,36 @@ import 'package:tabler_icons_next/tabler_icons_next.dart' as tb;
 import 'background.dart';
 import 'glass.dart';
 
-/// Design tokens: a warm, Claude-Code-flavoured dark surface with soft depth.
+/// Design tokens: light paper, black ink, electric lime and big rounded type.
 class D {
-  // Surface ladder: each step is one even notch brighter, so layering reads
-  // as depth without heavy borders or shadows.
-  static const bg = Color(0xFF141210);
-  static const surface = Color(0xFF1C1917);
-  static const surfaceHi = Color(0xFF262220);
-  static const surfaceTop = Color(0xFF312C29);
-  static const border = Color(0xFF3A3431);
-  // Hairlines are translucent warm white: always a touch lighter than
-  // whatever they sit on, so one token works on bg, cards and chips.
-  static const borderSoft = Color(0x14F3EEEA);
-  static const hairline = Color(0x1FF3EEEA);
-  static const fg = Color(0xFFF3EEEA);
-  static const muted = Color(0xFFA49D96);
-  static const faint = Color(0xFF7A726C); // tertiary: section labels, counts, timestamps
-  static const onAccent = Color(0xFFFFF7F3);
-  static const accent = Color(0xFFD97757);
-  static const accentDim = Color(0xFF9A5540);
-  static const accentWash = Color(0xFF2E211C);
-  static const ok = Color(0xFF8FAE84);
-  static const danger = Color(0xFFC8564B);
-  static const info = Color(0xFFB9A48A); // waiting / queued: warm, not alarming
+  // Surface ladder: white cards on a light page, with each step one notch
+  // quieter. The page is paper, the cards are white.
+  static const bg = Color(0xFFFFFFFF);
+  static const surface = Color(0xFFF4F4F4);
+  static const surfaceHi = Color(0xFFEAEAEA);
+  static const surfaceTop = Color(0xFFDEDEDE);
+  static const border = Color(0xFFDEDEDE);
+  // Hairlines are translucent black: always a touch darker than whatever they
+  // sit on, so one token works on page, cards and chips.
+  static const borderSoft = Color(0x14000000);
+  static const hairline = Color(0x1F000000);
+  static const fg = Color(0xFF0F0F0F);
+  static const muted = Color(0xFF5C5C5C);
+  static const faint = Color(0xFF7A7A7A); // tertiary: section labels, counts, timestamps
+  static const onAccent = Color(0xFF0F0F0F);
+  static const accent = Color(0xFFC7FF2E);
+  static const accentDim = Color(0xFFA8D91F);
+  static const accentInk = Color(0xFF5A7300); // lime that stays readable on paper
+  static const accentWash = Color(0xFFEEFFC0);
+  static const ok = Color(0xFF2E9E4F);
+  static const danger = Color(0xFFE5483A);
+  static const info = Color(0xFF8A8A8A); // waiting / queued: neutral, not alarming
 
-  /// Your own messages: a quiet raised fill, so coral stays reserved for
-  /// actions (send, selected, live) instead of every line you typed.
-  static const bubble = Color(0xFF282422);
-  static const rail = Color(0xFF3A3431);
+  /// Your own messages: a black card, so the page keeps its paper calm and
+  /// lime stays reserved for actions (send, selected, live).
+  static const bubble = Color(0xFF0F0F0F);
+  static const onBubble = Color(0xFFFFFFFF);
+  static const rail = Color(0xFFD8D8D8);
 
   // Motion: fast in, quicker out, one smooth-out curve for every surface.
   static const tIn = Duration(milliseconds: 260);
@@ -47,17 +49,15 @@ class D {
   static const easeIn = Cubic(0.4, 0, 1, 1); // accelerate away: every close
   static const spring = Cubic(0.34, 1.36, 0.64, 1); // tiny overshoot: selection pill, press release
 
-  static const rSm = 10.0;
-  static const rMd = 14.0;
-  static const rLg = 20.0;
+  static const rSm = 12.0;
+  static const rMd = 18.0;
+  static const rLg = 26.0;
   static const rPill = 999.0;
 
-  static const soft = [
-    BoxShadow(color: Color(0x4D000000), blurRadius: 14, offset: Offset(0, 4)),
-  ];
-  static const lift = [
-    BoxShadow(color: Color(0x80000000), blurRadius: 32, offset: Offset(0, 14)),
-  ];
+  // Display type: Manjari for headlines and the wordmark, Inter for UI.
+  static const displayFamily = 'Manjari';
+  static const textFamily = 'Inter';
+
 }
 
 /// Haptic weight matched to what the control does.
@@ -117,8 +117,44 @@ typedef IconCtor = Widget Function({Color? color, double? width, double? height}
 Widget ic(IconCtor f, {double size = 18, Color color = D.muted, double? w}) =>
     f(color: color, width: w ?? size, height: w ?? size);
 
-TextStyle txt(double size, {Color color = D.fg, FontWeight weight = FontWeight.w400, double height = 1.5}) =>
-    TextStyle(color: color, fontSize: size, fontWeight: weight, height: height);
+TextStyle txt(double size, {Color color = D.fg, FontWeight weight = FontWeight.w400, double? height}) {
+  final display = size >= 20;
+  return TextStyle(
+    color: color,
+    fontSize: size,
+    fontWeight: weight,
+    height: height ?? (display ? 1.12 : 1.5),
+    fontFamily: display ? D.displayFamily : D.textFamily,
+    letterSpacing: display ? -size * 0.012 : 0,
+  );
+}
+
+/// Lowercase wordmark with the lime full stop: "hermes."
+class DWordmark extends StatelessWidget {
+  const DWordmark({super.key, this.size = 30, this.color = D.fg});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(text: 'hermes', style: TextStyle(color: color)),
+          const TextSpan(text: '.', style: TextStyle(color: D.accent)),
+        ]),
+        style: TextStyle(
+          fontFamily: D.displayFamily,
+          fontSize: size,
+          fontWeight: FontWeight.w700,
+          height: 1.05,
+          letterSpacing: -size * 0.012,
+        ),
+      ),
+    );
+  }
+}
 
 /// Liquid press: the control squashes slightly wider than tall on touch and
 /// springs back with a small overshoot, like a drop of glass. Transforms
@@ -249,8 +285,6 @@ class DCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.color = D.surface,
     this.radius = D.rMd,
-    this.shadow = const [],
-    this.border = D.borderSoft,
     this.width,
   });
 
@@ -259,8 +293,6 @@ class DCard extends StatelessWidget {
   final EdgeInsets margin;
   final Color color;
   final double radius;
-  final List<BoxShadow> shadow;
-  final Color? border;
   final double? width;
 
   @override
@@ -272,8 +304,6 @@ class DCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: shadow,
-        border: border == null ? null : Border.all(color: border!),
       ),
       child: child,
     );
@@ -309,7 +339,7 @@ class DBtn extends StatelessWidget {
             DBtnKind.fill => D.onAccent,
             DBtnKind.outline => D.fg,
             DBtnKind.ghost => D.muted,
-            DBtnKind.danger => D.onAccent,
+            DBtnKind.danger => D.onBubble,
           };
     final h = dense ? 32.0 : 44.0;
     final hx = haptic ?? (kind == DBtnKind.fill ? Hx.medium : Hx.light);
@@ -324,8 +354,27 @@ class DBtn extends StatelessWidget {
     );
     return LayoutBuilder(builder: (context, box) {
       final w = box.hasTightWidth ? box.maxWidth : null;
-      // On the page: the button is its own drop of glass (coral for the
-      // primary action, warm smoke for the rest).
+      // The primary action is a flat lime pill: one per screen, no glass.
+      if (kind == DBtnKind.fill || kind == DBtnKind.danger) {
+        return dGlassTap(
+          onTap: onPressed,
+          haptic: hx,
+          width: w,
+          label: label,
+          clip: const StadiumBorder(),
+          child: AnimatedContainer(
+            duration: D.tIn,
+            curve: D.ease,
+            width: w,
+            decoration: BoxDecoration(
+              color: !enabled ? D.surfaceHi : (kind == DBtnKind.danger ? D.danger : D.accent),
+              borderRadius: BorderRadius.circular(D.rPill),
+            ),
+            child: content,
+          ),
+        );
+      }
+      // On the page: the button is its own drop of glass (warm smoke).
       if (level == GlassLevel.none && kind != DBtnKind.ghost) {
         return dGlassTap(
           onTap: onPressed,
@@ -402,7 +451,7 @@ class DIconBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     final level = GlassScopeInfo.of(context);
     final enabled = onPressed != null;
-    final fg = primary ? D.onAccent : (active ? D.accent : (tint ?? D.fg));
+    final fg = primary ? (active ? D.onBubble : D.onAccent) : (active ? D.fg : (tint ?? D.fg));
     final hx = haptic ?? (primary ? Hx.medium : Hx.light);
     final glyph = Center(
       child: DSwap(
@@ -411,6 +460,29 @@ class DIconBtn extends StatelessWidget {
       ),
     );
     final label = tooltip ?? '';
+    // The primary round action (send, new session) is a flat lime disc.
+    if (primary) {
+      final b = dGlassTap(
+        onTap: onPressed,
+        haptic: hx,
+        width: size,
+        height: size,
+        label: label,
+        clip: const CircleBorder(),
+        child: AnimatedContainer(
+          duration: D.tIn,
+          curve: D.ease,
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: !enabled ? D.surfaceHi : (active ? D.danger : D.accent),
+            shape: BoxShape.circle,
+          ),
+          child: glyph,
+        ),
+      );
+      return tooltip == null ? b : Tooltip(message: tooltip!, child: b);
+    }
     Widget b;
     if (level != GlassLevel.none) {
       // On a glass surface (composer, sheet, dialog): an inset glass drop,
@@ -490,12 +562,11 @@ class DChip extends StatelessWidget {
         curve: D.ease,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: active ? D.accentWash : D.surfaceHi.withValues(alpha: 0.72),
+          color: active ? D.accent : D.surfaceHi,
           borderRadius: BorderRadius.circular(D.rPill),
-          border: Border.all(color: active ? D.accentDim.withValues(alpha: 0.6) : D.hairline),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (icon != null) ic(icon!, size: 14, color: active ? D.accent : D.muted),
+          if (icon != null) ic(icon!, size: 14, color: active ? D.onAccent : D.muted),
           if (icon != null) const SizedBox(width: 6),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 132),
@@ -506,12 +577,12 @@ class DChip extends StatelessWidget {
               child: DTextSwap(
                 label,
                 textDirection: ltr ? TextDirection.ltr : TextDirection.rtl,
-                style: txt(12.5, color: D.fg, weight: FontWeight.w600),
+                style: txt(12.5, color: active ? D.onAccent : D.fg, weight: FontWeight.w600),
               ),
             ),
           ),
           if (trailing != null) const SizedBox(width: 4),
-          if (trailing != null) ic(trailing!, size: 13, color: D.muted),
+          if (trailing != null) ic(trailing!, size: 13, color: active ? D.onAccent : D.muted),
         ]),
       ),
     );
@@ -536,9 +607,8 @@ class DInput extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 44),
       alignment: AlignmentDirectional.centerStart,
       decoration: BoxDecoration(
-        color: D.bg.withValues(alpha: 0.42),
+        color: D.surfaceHi,
         borderRadius: BorderRadius.circular(D.rMd),
-        border: Border.all(color: D.hairline),
       ),
       child: child,
     );
@@ -558,8 +628,9 @@ class DSection extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 20, 12, 6),
       child: Row(children: [
         Expanded(
-          child: Text(title, textDirection: dDirOf(title), style: txt(12, color: D.faint, weight: FontWeight.w600, height: 1.3)),
+          child: Text(title.toUpperCase(), textDirection: dDirOf(title), style: txt(10.5, color: D.faint, weight: FontWeight.w700, height: 1.3).copyWith(letterSpacing: 1.1)),
         ),
+        if (trailing != null) const SizedBox(width: 8),
         ?trailing,
       ]),
     );
@@ -572,7 +643,7 @@ enum DNoticeKind { info, success, warning, error }
 Color _noticeColor(DNoticeKind kind) => switch (kind) {
   DNoticeKind.success => D.ok,
   DNoticeKind.error => D.danger,
-  DNoticeKind.warning => D.accent,
+  DNoticeKind.warning => D.accentInk,
   DNoticeKind.info => D.muted,
 };
 IconCtor _noticeIcon(DNoticeKind kind) => switch (kind) {
@@ -602,6 +673,7 @@ class DDialog extends StatelessWidget {
         child: DGlass(
           radius: 28,
           panel: true,
+          body: D.bg,
           tint: G.panelTint,
           pad: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -651,8 +723,7 @@ class DFeedback {
       behavior: SnackBarBehavior.floating,
       backgroundColor: D.surfaceTop.withValues(alpha: 0.96),
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: D.hairline)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       duration: Duration(seconds: tone == DNoticeKind.error ? 7 : 3),
@@ -854,9 +925,8 @@ class DCodeBlock extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF100E0D),
+        color: D.surfaceHi,
         borderRadius: BorderRadius.circular(D.rMd),
-        border: Border.all(color: D.borderSoft),
       ),
       clipBehavior: Clip.antiAlias,
       child: Directionality(
@@ -864,10 +934,7 @@ class DCodeBlock extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
           Container(
             padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 4, 2),
-            decoration: const BoxDecoration(
-              color: D.surface,
-              border: Border(bottom: BorderSide(color: D.borderSoft)),
-            ),
+            decoration: const BoxDecoration(color: D.surface),
             child: Row(children: [
               Expanded(child: Text(lang, textDirection: dDirOf(lang), style: txt(11.5, color: D.faint, weight: FontWeight.w600, height: 1.2))),
               Tooltip(
@@ -922,9 +989,8 @@ class DSegmented extends StatelessWidget {
         height: 42,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: D.bg.withValues(alpha: 0.5),
+          color: D.surfaceHi,
           borderRadius: BorderRadius.circular(D.rPill),
-          border: Border.all(color: D.hairline),
         ),
         child: LayoutBuilder(builder: (context, c) {
           final w = c.maxWidth / options.length;
@@ -942,7 +1008,7 @@ class DSegmented extends StatelessWidget {
                 duration: D.tIn,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 1),
-                  child: DGlassPill(body: D.surfaceTop, tint: 0.9, child: const SizedBox.expand()),
+                  child: DGlassPill(body: D.accent, tint: 0.96, child: const SizedBox.expand()),
                 ),
               ),
             ),
@@ -963,7 +1029,7 @@ class DSegmented extends StatelessWidget {
                             duration: D.tIn,
                             curve: D.ease,
                             style: txt(12.5,
-                                color: i == idx ? D.fg : D.muted,
+                                color: i == idx ? D.onAccent : D.muted,
                                 weight: i == idx ? FontWeight.w700 : FontWeight.w500),
                             child: Text(labels[i], textDirection: dDirOf(labels[i]), maxLines: 1, softWrap: false),
                           ),
@@ -1072,9 +1138,6 @@ class DStepRow extends StatelessWidget {
           child: Container(
             margin: const EdgeInsetsDirectional.only(start: 9, top: 2, bottom: 6),
             padding: const EdgeInsetsDirectional.only(start: 14),
-            decoration: const BoxDecoration(
-              border: BorderDirectional(start: BorderSide(color: D.rail, width: 1)),
-            ),
             child: body,
           ),
         ),
@@ -1255,24 +1318,25 @@ class DSuggestion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Floats on the empty page: each suggestion is its own drop of glass.
+    // A white sheet on black: the one light surface in the chat, so the
+    // starting moves read like cards on a page.
     return dGlassTap(
       onTap: onTap,
       haptic: Hx.select,
       label: label,
       clip: RoundedRectangleBorder(borderRadius: BorderRadius.circular(D.rLg)),
-      child: DGlassPill(
-        radius: D.rLg,
-        tint: 0.62,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 46),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            ic(icon, size: 16, color: D.accent),
-            const SizedBox(width: 10),
-            Flexible(child: Text(label, textDirection: dDirOf(label), style: txt(13.5, height: 1.35))),
-          ]),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 54),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        decoration: BoxDecoration(
+          color: D.surface,
+          borderRadius: BorderRadius.circular(D.rLg),
         ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          ic(icon, size: 17, color: D.fg),
+          const SizedBox(width: 11),
+          Flexible(child: Text(label, textDirection: dDirOf(label), style: txt(13.5, color: D.fg, weight: FontWeight.w600, height: 1.35))),
+        ]),
       ),
     );
   }
@@ -1332,7 +1396,7 @@ class _BackgroundStripState extends State<BackgroundStrip> {
               if (live > 0)
                 Padding(
                   padding: const EdgeInsetsDirectional.only(end: 6),
-                  child: Text('$live running', textDirection: dDirOf('$live running'), style: txt(11.5, color: D.accent)),
+                  child: Text('$live running', textDirection: dDirOf('$live running'), style: txt(11.5, color: D.accentInk)),
                 )
               else if (items.any((i) => i.state == BackgroundState.failed))
                 Padding(
@@ -1395,7 +1459,7 @@ class _BackgroundRow extends StatelessWidget {
       };
 
   Color get _tone => switch (item.state) {
-        BackgroundState.running => D.accent,
+        BackgroundState.running => D.accentInk,
         BackgroundState.done => D.ok,
         BackgroundState.failed => D.danger,
       };
@@ -1408,7 +1472,7 @@ class _BackgroundRow extends StatelessWidget {
 
   /// Leading state glyph: spinner while running, check when done, x on failure.
   Widget get _glyph => switch (item.state) {
-        BackgroundState.running => const RepaintBoundary(child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.6, color: D.accent))),
+        BackgroundState.running => const RepaintBoundary(child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.6, color: D.accentInk))),
         BackgroundState.done => ic(tb.CircleCheck.new, size: 16, color: D.ok),
         BackgroundState.failed => ic(tb.CircleX.new, size: 16, color: D.danger),
       };
@@ -1497,7 +1561,6 @@ class _BackgroundRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: D.bg.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(D.rSm),
-                  border: Border.all(color: D.borderSoft),
                 ),
                 child: SingleChildScrollView(
                   child: Text(

@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -20,9 +18,9 @@ import 'design.dart';
 ///   the same rim. A full-screen blur re-renders on every animation frame.
 /// - Controls on glass: no backdrop of their own, only tint and spring physics.
 class G {
-  static const double chromeTint = liveBlur ? 0.66 : 0.86; // bars over the transcript
-  static const double panelTint = 0.95; // drawer, dialogs, sheets (no blur)
-  static const double cardTint = liveBlur ? 0.74 : 0.9; // floating cards over the transcript
+  static const double chromeTint = liveBlur ? 0.82 : 0.94; // bars over the transcript
+  static const double panelTint = 1; // drawer, dialogs, sheets: opaque black
+  static const double cardTint = liveBlur ? 0.88 : 0.97; // floating cards over the transcript
 
   static const double blurSigma = 6;
 
@@ -102,111 +100,29 @@ class DGlass extends StatelessWidget {
     final level = GlassScopeInfo.of(context);
     final inner = GlassScopeInfo(level: GlassLevel.surface, child: Padding(padding: pad, child: child));
     final r = BorderRadius.circular(radius);
-    // Nested glass renders as a quiet raised fill instead of a second lens.
+    // Nested surfaces and floating bars are the same flat fill: depth comes
+    // from the colour step, never from a border, shadow or gradient.
     if (level == GlassLevel.surface) {
       return Container(
         width: width,
         height: height,
         margin: margin,
-        decoration: BoxDecoration(
-          color: D.surfaceHi.withValues(alpha: 0.55),
-          borderRadius: r,
-          border: hairline ? Border.all(color: D.borderSoft) : null,
-        ),
+        decoration: BoxDecoration(color: D.surfaceHi, borderRadius: r),
         child: inner,
       );
     }
     final a = panel ? G.panelTint : tint;
-    Widget surface = DecoratedBox(
+    return Container(
+      width: width,
+      height: height,
+      margin: margin,
       decoration: BoxDecoration(
+        color: body.withValues(alpha: a),
         borderRadius: r,
-        // Lit from the top: a touch brighter at the top edge, settling into
-        // the body colour, so the surface reads as a curved pane.
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(body, D.surfaceTop, 0.55)!.withValues(alpha: a),
-            body.withValues(alpha: a),
-          ],
-        ),
       ),
-      child: CustomPaint(
-        foregroundPainter: hairline ? _Rim(radius) : null,
-        child: inner,
-      ),
-    );
-    if (!panel && G.liveBlur) {
-      // Frosted backdrop at a quarter of the cost: blurring a small sigma on
-      // a decal edge is far cheaper on mobile GPUs than sigma 14 + mirror,
-      // and the warm tint on top hides the difference.
-      surface = ClipRRect(
-        borderRadius: r,
-        child: BackdropFilter.grouped(
-          filter: ui.ImageFilter.blur(sigmaX: G.blurSigma, sigmaY: G.blurSigma, tileMode: TileMode.decal),
-          child: surface,
-        ),
-      );
-    }
-    return Padding(
-      padding: margin,
-      child: Container(
-        width: width,
-        height: height,
-        decoration: shadow
-            ? BoxDecoration(borderRadius: r, boxShadow: const [
-                BoxShadow(color: Color(0x59000000), blurRadius: 18, offset: Offset(0, 6)),
-              ])
-            : null,
-        child: surface,
-      ),
+      child: inner,
     );
   }
-}
-
-/// Specular rim: a bright hairline on the lit top edge fading to a faint one
-/// at the bottom, plus a soft inner highlight band. Static paint, no shader.
-class _Rim extends CustomPainter {
-  const _Rim(this.radius, {this.faint = false});
-  final double radius;
-  final bool faint;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rad = radius.clamp(0.0, size.shortestSide / 2);
-    final rr = RRect.fromRectAndRadius(rect.deflate(0.5), Radius.circular(rad));
-    canvas.drawRRect(
-      rr,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0x40FFF3EA), Color(0x0FFFF3EA), Color(0x1AFFF3EA)],
-          stops: [0, 0.55, 1],
-        ).createShader(rect)
-        ..color = Color.fromRGBO(255, 255, 255, faint ? 0.45 : 1),
-    );
-    if (faint) return;
-    final band = Rect.fromLTWH(0, 0, size.width, (size.height * 0.45).clamp(0.0, 36.0));
-    canvas.save();
-    canvas.clipRRect(rr);
-    canvas.drawRect(
-      band,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0x10FFFFFF), Color(0x00FFFFFF)],
-        ).createShader(band),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_Rim old) => old.radius != radius || old.faint != faint;
 }
 
 /// Kept for compatibility: its children simply render as regular glass.
@@ -252,27 +168,16 @@ class DGlassPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
-    final a = ghost ? 0.0 : tint;
     return AnimatedContainer(
       duration: D.tIn,
       curve: D.ease,
       width: width,
       height: height,
       decoration: BoxDecoration(
+        color: ghost ? D.surfaceHi : body.withValues(alpha: tint),
         borderRadius: r,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(body, Colors.white, 0.12)!.withValues(alpha: a),
-            body.withValues(alpha: a),
-          ],
-        ),
-        boxShadow: inset || ghost
-            ? const []
-            : const [BoxShadow(color: Color(0x40000000), blurRadius: 10, offset: Offset(0, 3))],
       ),
-      child: CustomPaint(foregroundPainter: _Rim(radius, faint: ghost), child: child),
+      child: child,
     );
   }
 }
@@ -284,40 +189,7 @@ class DAmbient extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return Stack(fit: StackFit.expand, children: [
-      const Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _AmbientPainter()))),
-      child,
-    ]);
-  }
-}
-
-class _AmbientPainter extends CustomPainter {
-  const _AmbientPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    canvas.drawRect(rect, Paint()..color = D.bg);
-    void glow(Offset c, double r, Color color) {
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..shader = RadialGradient(colors: [color, color.withValues(alpha: 0)]).createShader(
-            Rect.fromCircle(center: c, radius: r),
-          ),
-      );
-    }
-
-    final w = size.width, h = size.height;
-    glow(Offset(w * 0.92, h * 0.04), w * 0.95, D.accent.withValues(alpha: 0.13));
-    glow(Offset(w * 0.05, h * 0.58), w * 0.80, D.info.withValues(alpha: 0.06));
-    glow(Offset(w * 0.70, h * 1.02), w * 0.90, D.accentDim.withValues(alpha: 0.12));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  Widget build(BuildContext context) => ColoredBox(color: D.bg, child: child);
 }
 
 /// Reports the laid-out size of [child] after each layout pass. Used to pad

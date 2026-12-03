@@ -341,8 +341,10 @@ class BotFacePainter extends CustomPainter {
 
 /// "Working…" (breathing accent dot) or "Idle" (grey dot).
 class BotStatus extends StatefulWidget {
-  const BotStatus({super.key, required this.working});
+  const BotStatus({super.key, required this.working, this.dark = false});
   final bool working;
+  /// True on a black card: lime stays bright, idle text turns light.
+  final bool dark;
   @override
   State<BotStatus> createState() => _BotStatusState();
 }
@@ -372,7 +374,15 @@ class _BotStatusState extends State<BotStatus> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final w = widget.working;
-    final dot = Container(width: 8, height: 8, decoration: BoxDecoration(color: w ? D.accent : D.faint, shape: BoxShape.circle));
+    final dark = widget.dark;
+    final dot = Container(
+      width: 8,
+      height: 8,
+      decoration: BoxDecoration(
+        color: w ? D.accent : (dark ? D.onBubble.withValues(alpha: 0.55) : D.faint),
+        shape: BoxShape.circle,
+      ),
+    );
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -380,7 +390,10 @@ class _BotStatusState extends State<BotStatus> with SingleTickerProviderStateMix
         const SizedBox(width: 5),
         Text(w ? 'Working…' : 'Idle',
             key: ValueKey(w ? 'bot-working' : 'bot-idle'),
-            style: txt(11.5, color: w ? D.accent : D.faint, weight: w ? FontWeight.w600 : FontWeight.w400, height: 1.3)),
+            style: txt(11.5,
+                color: w ? (dark ? D.accent : D.accentInk) : (dark ? D.onBubble.withValues(alpha: 0.6) : D.faint),
+                weight: w ? FontWeight.w600 : FontWeight.w400,
+                height: 1.3)),
       ]),
     );
   }
@@ -401,20 +414,22 @@ class BotRowTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final preview = botPreviewText(bot.preview);
     final age = botAge(bot.lastActive);
+    final onCard = selected ? D.onBubble : D.fg;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
       child: Material(
-        color: selected ? D.surfaceTop.withValues(alpha: 0.55) : Colors.transparent,
-        borderRadius: BorderRadius.circular(D.rMd),
+        color: selected ? D.bubble : D.surface,
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(D.rMd),
+          borderRadius: BorderRadius.circular(24),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
+            constraints: const BoxConstraints(minHeight: 70),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(children: [
-                BotAvatar(shape: bot.shape, color: bot.color, size: 44),
+                BotAvatar(shape: bot.shape, color: bot.color, size: 46),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
@@ -425,27 +440,27 @@ class BotRowTile extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.left,
                             textDirection: dDirOf(bot.title),
-                            style: txt(14.5, weight: selected ? FontWeight.w700 : FontWeight.w600, height: 1.3)),
+                            style: txt(15, color: onCard, weight: selected ? FontWeight.w700 : FontWeight.w600, height: 1.3)),
                       ),
                       const SizedBox(width: 8),
-                      BotStatus(working: busy),
+                      BotStatus(working: busy, dark: selected),
                       if (age.isNotEmpty) ...[
                         const SizedBox(width: 8),
-                        Text(age, textDirection: dDirOf(age), style: txt(11.5, color: D.faint, height: 1.3)),
+                        Text(age, textDirection: dDirOf(age), style: txt(11.5, color: selected ? D.onBubble.withValues(alpha: 0.6) : D.faint, height: 1.3)),
                       ],
                     ]),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: 3),
                     Text(preview.isEmpty ? 'No messages yet' : preview,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.left,
                         textDirection: preview.isEmpty ? TextDirection.ltr : dDirOf(preview),
-                        style: txt(12.5, color: D.muted, height: 1.35)),
+                        style: txt(12.5, color: selected ? D.onBubble.withValues(alpha: 0.72) : D.muted, height: 1.35)),
                   ]),
                 ),
                 if (opening) ...[
                   const SizedBox(width: 10),
-                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: D.accent)),
+                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: D.accentDim)),
                 ],
               ]),
             ),

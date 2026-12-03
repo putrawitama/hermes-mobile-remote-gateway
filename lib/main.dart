@@ -30,7 +30,7 @@ const kMuted = D.surfaceHi;
 const kBorder = D.border;
 const kFg = D.fg;
 const kMfg = D.muted;
-const kPrimary = D.accent;
+const kPrimary = D.accentInk;
 const kOk = D.ok;
 const kRec = D.danger;
 
@@ -60,10 +60,11 @@ typedef IconCtor = Widget Function({Color? color, double? width, double? height}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: kBg,
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
     systemNavigationBarColor: kBg,
-    statusBarIconBrightness: Brightness.light,
+    statusBarIconBrightness: Brightness.dark,
+    systemNavigationBarIconBrightness: Brightness.dark,
   ));
   runApp(const HermesApp());
   Notify.i.init();
@@ -100,29 +101,29 @@ class HermesApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ShadApp.custom(
-      themeMode: ThemeMode.dark,
-      darkTheme: ShadThemeData(
-        brightness: Brightness.dark,
+      themeMode: ThemeMode.light,
+      theme: ShadThemeData(
+        brightness: Brightness.light,
         colorScheme: _scheme(),
-        radius: BorderRadius.circular(12),
+        radius: BorderRadius.circular(20),
       ),
       appBuilder: (context) => MaterialApp(
         debugShowCheckedModeBanner: false,
         title: 'Hermes',
         theme: ThemeData(
-          brightness: Brightness.dark,
+          brightness: Brightness.light,
           scaffoldBackgroundColor: kBg,
-          colorScheme: const ColorScheme.dark(primary: kPrimary, surface: kBg, error: D.danger),
+          fontFamily: D.textFamily,
+          colorScheme: const ColorScheme.light(primary: kPrimary, surface: kBg, error: D.danger),
           splashFactory: NoSplash.splashFactory,
           textSelectionTheme: TextSelectionThemeData(
-            cursorColor: D.accent,
+            cursorColor: D.fg,
             selectionColor: D.accent.withValues(alpha: 0.32),
             selectionHandleColor: D.accent,
           ),
           tooltipTheme: TooltipThemeData(
-            decoration: BoxDecoration(color: D.surfaceTop, borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: D.borderSoft)),
-            textStyle: const TextStyle(color: D.fg, fontSize: 12),
+            decoration: BoxDecoration(color: D.surfaceTop, borderRadius: BorderRadius.circular(8)),
+            textStyle: const TextStyle(color: D.fg, fontSize: 12, fontFamily: D.textFamily),
           ),
           pageTransitionsTheme: const PageTransitionsTheme(builders: {
             TargetPlatform.android: DPageTransitions(),
@@ -130,14 +131,14 @@ class HermesApp extends StatelessWidget {
         ),
         locale: const Locale('en'),
         supportedLocales: const [Locale('en')],
-        // Layout stays right-to-left (drawer from the right, buttons mirrored);
-        // English strings carry their own LTR text direction.
+        // Layout is left-to-right; Arabic message content keeps its own RTL
+        // direction through dDirOf().
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: ShadAppBuilder(child: child!)),
+        builder: (context, child) => Directionality(textDirection: TextDirection.ltr, child: ShadAppBuilder(child: child!)),
         home: const Boot(),
       ),
     );
@@ -215,7 +216,28 @@ class _BootState extends State<Boot> {
 
   @override
   Widget build(BuildContext context) {
-    if (!ready) return const Scaffold(body: Center(child: CircularProgressIndicator(color: kPrimary)));
+    if (!ready) {
+      return Scaffold(
+        backgroundColor: D.accent,
+        body: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Image.asset(
+              'assets/images/hermes_logo.png',
+              width: 150,
+              height: 150,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
+            ),
+            const SizedBox(height: 28),
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2, color: D.onAccent),
+            ),
+          ]),
+        ),
+      );
+    }
     if (api == null) return LoginPage(onDone: _afterFirstLogin);
     if (locked) {
       return Scaffold(
@@ -223,7 +245,7 @@ class _BootState extends State<Boot> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ic(tb.Fingerprint.new, size: 56, color: kFg),
             const SizedBox(height: 16),
-            const Text('Hermes is locked', textDirection: TextDirection.ltr, style: TextStyle(color: kFg, fontSize: 18, fontWeight: FontWeight.w600)),
+            Text('hermes is locked', textDirection: TextDirection.ltr, style: txt(28, weight: FontWeight.w700, color: kFg)),
             const SizedBox(height: 20),
             DBtn(label: 'Unlock with biometrics', icon: tb.Fingerprint.new, onPressed: _unlock),
           ]),
@@ -331,7 +353,7 @@ class _LoginPageState extends State<LoginPage> {
                 if (busy && usingId == c.id)
                   const RepaintBoundary(child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: kPrimary)))
                 else
-                  ic(tb.ArrowLeft.new, size: 16, color: D.faint),
+                  ic(tb.ChevronRight.new, size: 16, color: D.faint),
               ]),
             ),
           ),
@@ -356,7 +378,7 @@ class _LoginPageState extends State<LoginPage> {
                 textDirection: TextDirection.ltr,
                 onSubmitted: onSubmitted,
                 style: txt(14.5),
-                cursorColor: D.accent,
+                cursorColor: D.fg,
                 decoration: const InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
@@ -400,18 +422,29 @@ class _LoginPageState extends State<LoginPage> {
             padding: const EdgeInsets.all(22),
             child: Column(children: [
               Container(
-                width: 72, height: 72,
+                width: 80, height: 80,
                 decoration: BoxDecoration(
-                  color: D.accentWash,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: D.accentDim.withValues(alpha: 0.5)),
+                  color: D.accent,
+                  borderRadius: BorderRadius.circular(24),
                 ),
-                child: Center(child: ic(tb.Brain.new, size: 36, color: D.accent)),
+                child: Center(
+                  child: Image.asset(
+                    'assets/images/hermes_logo.png',
+                    width: 62,
+                    height: 62,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
               ),
-              const SizedBox(height: 16),
-              Text('Hermes', textDirection: TextDirection.ltr, style: txt(24, weight: FontWeight.w700)),
+              const SizedBox(height: 18),
+              Text('REMOTE GATEWAY',
+                  textDirection: TextDirection.ltr,
+                  style: txt(10.5, color: D.muted, weight: FontWeight.w700).copyWith(letterSpacing: 1.6)),
               const SizedBox(height: 4),
-              Text('Your personal assistant on your devices', textDirection: TextDirection.ltr, style: txt(13, color: D.muted)),
+              const DWordmark(size: 44),
+              const SizedBox(height: 6),
+              Text('Your personal assistant on your devices', textDirection: TextDirection.ltr, style: txt(13.5, color: D.muted)),
               const SizedBox(height: 22),
               DGlass(
                 pad: const EdgeInsets.all(18),
@@ -431,7 +464,6 @@ class _LoginPageState extends State<LoginPage> {
                       decoration: BoxDecoration(
                         color: D.danger.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(D.rSm),
-                        border: Border.all(color: D.danger.withValues(alpha: 0.4)),
                       ),
                       child: Row(children: [
                         ic(tb.AlertCircle.new, size: 15, color: D.danger),
@@ -450,21 +482,16 @@ class _LoginPageState extends State<LoginPage> {
               ),
               if (saved.isNotEmpty) ...[
                 const SizedBox(height: 14),
-                DGlass(
-                  pad: const EdgeInsets.symmetric(vertical: 3),
-                  tint: G.panelTint,
-          panel: true,
-                  child: Column(children: [
-                    for (var i = 0; i < saved.length; i++) ...[
-                      if (i > 0)
-                        Container(
-                            height: 1,
-                            margin: const EdgeInsets.symmetric(horizontal: 12),
-                            color: D.borderSoft),
-                      _savedRow(saved[i]),
-                    ],
-                  ]),
-                ),
+                for (final c in saved)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Material(
+                      color: D.surface,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                      child: _savedRow(c),
+                    ),
+                  ),
               ],
               const SizedBox(height: 14),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -645,7 +672,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         backgroundColor: kBg,
         drawer: SessionsDrawer(store: store, onLogout: widget.onLogout, onBackground: _backgroundSettings, onConnections: widget.onConnections),
         drawerEdgeDragWidth: 60,
-        drawerScrimColor: Colors.black.withValues(alpha: 0.38),
+        drawerScrimColor: Colors.black.withValues(alpha: 0.18),
         // The transcript runs the full height; the top bar and the composer
         // float over it as glass, so messages scroll visibly beneath them.
         body: DAmbient(
@@ -722,7 +749,7 @@ class LinkBanner extends StatelessWidget {
       pad: const EdgeInsetsDirectional.fromSTEB(12, 6, 6, 6),
       radius: D.rLg,
       tint: G.cardTint,
-      body: connecting ? D.surface : const Color(0xFF3A1F1B),
+      body: connecting ? D.surface : D.danger.withValues(alpha: 0.09),
       child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 32),
       child: Row(children: [
@@ -731,7 +758,7 @@ class LinkBanner extends StatelessWidget {
         Expanded(
           child: Text(
             connecting ? 'Connecting to the server...' : 'Not connected. ${gw.lastError ?? ''}', textDirection: dDirOf(connecting ? 'Connecting to the server...' : 'Not connected. ${gw.lastError ?? ''}'),
-            style: const TextStyle(color: kMfg, fontSize: 12),
+            style: TextStyle(color: connecting ? D.muted : D.danger, fontSize: 12),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -884,7 +911,7 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
 
     Widget tabBtn(String label, IconCtor icon, bool on, VoidCallback onTap) => Expanded(
           child: Material(
-            color: on ? D.surfaceTop.withValues(alpha: 0.75) : Colors.transparent,
+            color: on ? D.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(D.rPill),
             child: InkWell(
               key: ValueKey('tab-$label'),
@@ -896,9 +923,9 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
               child: SizedBox(
                 height: 38,
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  ic(icon, size: 16, color: on ? D.fg : D.muted),
+                  ic(icon, size: 16, color: on ? D.onAccent : D.muted),
                   const SizedBox(width: 7),
-                  Text(label, textDirection: dDirOf(label), style: txt(13.5, weight: FontWeight.w600, color: on ? D.fg : D.muted)),
+                  Text(label, textDirection: dDirOf(label), style: txt(13.5, weight: FontWeight.w700, color: on ? D.onAccent : D.muted)),
                 ]),
               ),
             ),
@@ -940,23 +967,24 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
       store.openSession(r);
     }
 
-    /// Plain text row: title, then source and time. Only the open session is
-    /// shaded; a working session gets a small live dot at the end.
+    /// A card row: title, then source and time. Only the open session turns
+    /// black; a working session gets a small live dot at the end.
     Widget tile(SessionRow r) {
       final on = r.id == store.storedId;
       final busy = store.activeFor(r.id)?.busy == true;
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
         child: Material(
-          color: on ? D.surfaceTop.withValues(alpha: 0.55) : Colors.transparent,
-          borderRadius: BorderRadius.circular(D.rMd),
+          color: on ? D.bubble : D.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
           child: InkWell(
-            borderRadius: BorderRadius.circular(D.rMd),
+            borderRadius: BorderRadius.circular(22),
             onTap: () => open(r),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
+              constraints: const BoxConstraints(minHeight: 60),
               child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 12, 8),
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 9, 12, 9),
                 child: Row(children: [
                   AnimatedContainer(
                     duration: D.tIn,
@@ -965,20 +993,23 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
                     height: on ? 22 : 0,
                     decoration: BoxDecoration(color: D.accent, borderRadius: BorderRadius.circular(D.rPill)),
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       Text(r.title.isEmpty ? 'Untitled session' : r.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textDirection: _dirOf(r.title),
-                          style: txt(14, weight: on ? FontWeight.w600 : FontWeight.w400, height: 1.35)),
+                          style: txt(14.5, color: on ? D.onBubble : D.fg, weight: on ? FontWeight.w700 : FontWeight.w600, height: 1.35)),
                       const SizedBox(height: 2),
                       Text('${_sourceLabel(r.source)}  ·  started ${_when(r.startedAt)}',
-                          textDirection: TextDirection.ltr, style: txt(11.5, color: D.faint, height: 1.3)),
+                          textDirection: TextDirection.ltr,
+                          style: txt(11.5, color: on ? D.onBubble.withValues(alpha: 0.6) : D.faint, height: 1.3)),
                     ]),
                   ),
                   if (busy) ...[const SizedBox(width: 10), const StatusDot(busy: true)],
+                  const SizedBox(width: 4),
+                  ic(tb.ChevronRight.new, size: 16, color: on ? D.onBubble.withValues(alpha: 0.35) : D.faint),
                 ]),
               ),
             ),
@@ -989,43 +1020,49 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
 
     Widget activeTile(ActiveSession a) {
       final on = a.id == store.sid;
-      return Material(
-        color: on ? D.surfaceTop.withValues(alpha: 0.55) : Colors.transparent,
-        borderRadius: BorderRadius.circular(D.rMd),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(D.rMd),
-          onTap: () => open(SessionRow(a.key.isEmpty ? a.id : a.key, a.title, '', 0, 0)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(children: [
-                StatusDot(busy: a.busy),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(a.title.isEmpty ? 'Untitled session' : a.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: _dirOf(a.title),
-                      style: txt(14, weight: on ? FontWeight.w600 : FontWeight.w400, height: 1.35)),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: (a.busy ? D.ok : D.muted).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(D.rPill),
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: Material(
+          color: on ? D.bubble : D.surface,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () => open(SessionRow(a.key.isEmpty ? a.id : a.key, a.title, '', 0, 0)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 54),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                child: Row(children: [
+                  StatusDot(busy: a.busy),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(a.title.isEmpty ? 'Untitled session' : a.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: _dirOf(a.title),
+                        style: txt(14.5, color: on ? D.onBubble : D.fg, weight: on ? FontWeight.w700 : FontWeight.w600, height: 1.35)),
                   ),
-                  child: Text(_statusLabel(a.status), textDirection: dDirOf(_statusLabel(a.status)), style: txt(11, color: a.busy ? D.ok : D.muted, weight: FontWeight.w600, height: 1.2)),
-                ),
-              ]),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: a.busy ? D.accent : D.surfaceHi,
+                      borderRadius: BorderRadius.circular(D.rPill),
+                    ),
+                    child: Text(_statusLabel(a.status), textDirection: dDirOf(_statusLabel(a.status)), style: txt(11, color: a.busy ? D.onAccent : D.muted, weight: FontWeight.w700, height: 1.2)),
+                  ),
+                  const SizedBox(width: 4),
+                  ic(tb.ChevronRight.new, size: 16, color: on ? D.onBubble.withValues(alpha: 0.35) : D.faint),
+                ]),
+              ),
             ),
           ),
         ),
       );
     }
 
-    Widget footerBtn(IconCtor icon, String label, VoidCallback onTap, {String? value}) => Material(
+    Widget footerBtn(IconCtor icon, String label, VoidCallback onTap, {String? value, Color? tone}) => Material(
           color: Colors.transparent,
           borderRadius: BorderRadius.circular(D.rSm),
           child: InkWell(
@@ -1039,9 +1076,10 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Row(children: [
-                  ic(icon, size: 18, color: D.muted),
+                  ic(icon, size: 18, color: tone ?? D.muted),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(label, textDirection: dDirOf(label), style: txt(14, color: D.fg.withValues(alpha: 0.86)))),
+                  Expanded(child: Text(label, textDirection: dDirOf(label), style: txt(14, color: tone ?? D.fg))),
+                  if (value != null) const SizedBox(width: 8),
                   if (value != null)
                     Flexible(
                       child: Text(value, textDirection: dDirOf(value),
@@ -1059,20 +1097,21 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
     return Drawer(
       backgroundColor: Colors.transparent,
       elevation: 0,
-      width: MediaQuery.of(context).size.width * 0.88,
+      width: MediaQuery.of(context).size.width * 0.96,
       shape: const RoundedRectangleBorder(),
       child: SafeArea(
         child: DGlass(
-          margin: const EdgeInsetsDirectional.fromSTEB(8, 8, 0, 8),
+          margin: const EdgeInsets.fromLTRB(6, 8, 6, 8),
           radius: 30,
-                    tint: G.panelTint,
+          body: D.bg,
+          tint: G.panelTint,
           panel: true,
           pad: const EdgeInsets.fromLTRB(10, 10, 10, 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 2, 2, 10),
               child: Row(children: [
-                Expanded(child: Text('Hermes', textDirection: TextDirection.ltr, style: txt(22, weight: FontWeight.w700, height: 1.2))),
+                const Expanded(child: DWordmark(size: 32)),
                 Tooltip(
                   message: 'Refresh',
                   child: DIconBtn(
@@ -1109,7 +1148,7 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
                       child: TextField(
                         onChanged: (v) => setState(() => q = v),
                         style: txt(14),
-                        cursorColor: D.accent,
+                        cursorColor: D.fg,
                         decoration: InputDecoration(
                           isDense: true,
                           hintText: _bots ? 'Search bots' : 'Search sessions',
@@ -1161,12 +1200,12 @@ class _SessionsDrawerState extends State<SessionsDrawer> {
                       ...rows.map(tile),
                     ]),
             ),
-            Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 6), color: D.borderSoft),
+
             if (widget.onConnections != null)
-              footerBtn(tb.Server2.new, 'Gateways & connection', widget.onConnections!, value: _connName),
+              footerBtn(tb.Server2.new, 'Gateways', widget.onConnections!, value: _connName),
             if (widget.onBackground != null) footerBtn(tb.Bolt.new, 'Background connection', widget.onBackground!),
             Row(children: [
-              Expanded(child: footerBtn(tb.Logout.new, 'Sign out', confirmLogout)),
+              Expanded(child: footerBtn(tb.Logout.new, 'Sign out', confirmLogout, tone: D.danger)),
               const BioToggle(),
             ]),
           ]),
@@ -1326,9 +1365,8 @@ class _MessageTileState extends State<MessageTile> {
                   child: DCard(
                     color: D.bubble,
                     radius: D.rLg,
-                    shadow: const [],
                     pad: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-                    child: Text(it.text, textDirection: _dirOf(it.text), style: txt(15, height: 1.55)),
+                    child: Text(it.text, textDirection: _dirOf(it.text), style: txt(15, color: D.onBubble, height: 1.55)),
                   ),
                 ),
             ]),
@@ -1387,7 +1425,7 @@ class _MessageTileState extends State<MessageTile> {
       case 'tool':
         return DStepRow(
           icon: _toolIcon(it.text),
-          tone: it.done ? D.muted : D.accent,
+          tone: it.done ? D.muted : D.accentInk,
           label: it.text,
           labelDirection: TextDirection.ltr,
           detail: it.detail,
@@ -1441,10 +1479,10 @@ class _MessageTileState extends State<MessageTile> {
 /// Answer typography: accent links, quiet inline code chips, heading weights
 /// that step down instead of shouting, hairline rules.
 final _mdTheme = GptMarkdownThemeData(
-  brightness: Brightness.dark,
+  brightness: Brightness.light,
   highlightColor: D.surfaceHi,
-  linkColor: D.accent,
-  linkHoverColor: D.accent,
+  linkColor: D.fg,
+  linkHoverColor: D.accentDim,
   hrLineColor: D.borderSoft,
   hrLineThickness: 1,
   h1: txt(21, weight: FontWeight.w700, height: 1.45),
@@ -1583,7 +1621,7 @@ class _RequestCardState extends State<RequestCard> {
                   child: TextField(
                     controller: ctl,
                     style: txt(13.5),
-                    cursorColor: D.accent,
+                    cursorColor: D.fg,
                     decoration: const InputDecoration(
                       isDense: true,
                       hintText: 'Another answer',
@@ -1908,7 +1946,7 @@ class _ComposerState extends State<Composer> {
               maxLines: 6,
               textDirection: _dirOf(ctl.text.isEmpty ? 'a' : ctl.text),
               style: txt(15, height: 1.45),
-              cursorColor: D.accent,
+              cursorColor: D.fg,
               decoration: InputDecoration(
                 hintText: transcribing
                     ? 'Transcribing...'
@@ -2106,7 +2144,7 @@ class _ModelSheetState extends State<ModelSheet> {
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          ic(tb.Brain.new, size: 17, color: D.accent),
+          ic(tb.Brain.new, size: 17, color: D.accentInk),
           const SizedBox(width: 12),
           Text('Thinking', textDirection: TextDirection.ltr, style: txt(14, weight: FontWeight.w500)),
           const Spacer(),
@@ -2161,15 +2199,13 @@ class _ModelSheetState extends State<ModelSheet> {
           }
           final cur = m.model == s.currentModel && m.provider == s.currentProvider;
           rows.add(Padding(
-            padding: const EdgeInsets.symmetric(vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
             child: Material(
-              color: cur ? D.surfaceHi.withValues(alpha: 0.9) : Colors.transparent,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(D.rLg),
-                side: BorderSide(color: cur ? D.hairline : Colors.transparent),
-              ),
+              color: cur ? D.bubble : D.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
               child: InkWell(
-                borderRadius: BorderRadius.circular(D.rMd),
+                borderRadius: BorderRadius.circular(22),
                 onTap: busy
                     ? null
                     : () async {
@@ -2209,12 +2245,12 @@ class _ModelSheetState extends State<ModelSheet> {
                             Text(dModelShort(m.model), textDirection: dDirOf(dModelShort(m.model)),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: txt(14, weight: cur ? FontWeight.w600 : FontWeight.w500, height: 1.3)),
+                                style: txt(14, color: cur ? D.onBubble : D.fg, weight: cur ? FontWeight.w700 : FontWeight.w500, height: 1.3)),
                             if (dModelShort(m.model) != m.model)
                               Text(m.model, textDirection: dDirOf(m.model),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: txt(11, color: D.muted, height: 1.35)),
+                                  style: txt(11, color: cur ? D.onBubble.withValues(alpha: 0.6) : D.muted, height: 1.35)),
                           ]),
                         ),
                         // Selected mark: a small glass drop (same rim, lit top
@@ -2233,9 +2269,9 @@ class _ModelSheetState extends State<ModelSheet> {
                                     width: 28,
                                     height: 28,
                                     radius: 14,
-                                    body: D.surfaceTop,
-                                    tint: 0.95,
-                                    child: Center(child: ic(tb.Check.new, size: 15, color: D.accent)),
+                                    body: D.accent,
+                                    tint: 1,
+                                    child: Center(child: ic(tb.Check.new, size: 15, color: D.onAccent)),
                                   ),
                                 )
                               : const SizedBox(key: ValueKey('off')),
@@ -2254,8 +2290,9 @@ class _ModelSheetState extends State<ModelSheet> {
             height: h * 0.86,
             margin: const EdgeInsets.fromLTRB(6, 0, 6, 6),
             radius: 34,
-                        tint: G.panelTint,
-          panel: true,
+            body: D.bg,
+            tint: G.panelTint,
+            panel: true,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Center(
                 child: Container(
@@ -2268,9 +2305,9 @@ class _ModelSheetState extends State<ModelSheet> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 18),
                 child: Row(children: [
-                  ic(tb.Cpu.new, size: 18, color: D.accent),
+                  ic(tb.Cpu.new, size: 18, color: D.accentInk),
                   const SizedBox(width: 8),
-                  Expanded(child: Text('Model & settings', textDirection: TextDirection.ltr, style: txt(17, weight: FontWeight.w700))),
+                  Expanded(child: Text('Model & settings', textDirection: TextDirection.ltr, style: txt(22, weight: FontWeight.w700))),
                   AnimatedOpacity(
                     opacity: busy ? 1 : 0,
                     duration: D.tIn,
@@ -2282,15 +2319,14 @@ class _ModelSheetState extends State<ModelSheet> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: D.bg.withValues(alpha: 0.32),
+                    color: D.surface,
                     borderRadius: BorderRadius.circular(D.rLg),
-                    border: Border.all(color: D.hairline),
                   ),
                   child: Column(children: [
                     _effortRow(effort),
-                    Container(height: 1, margin: const EdgeInsetsDirectional.only(start: 43), color: D.borderSoft),
+
                     _switchRow(tb.Bolt.new, 'Fast mode', fast, (v) => s.setConfig('fast', v ? 'fast' : 'normal')),
-                    Container(height: 1, margin: const EdgeInsetsDirectional.only(start: 43), color: D.borderSoft),
+
                     _switchRow(tb.ShieldOff.new, 'Auto-approve for this session', yolo,
                         (v) => s.setConfig('yolo', v ? 'on' : 'off')),
                   ]),
@@ -2310,7 +2346,7 @@ class _ModelSheetState extends State<ModelSheet> {
                       child: TextField(
                         onChanged: (v) => setState(() => q = v),
                         style: txt(14),
-                        cursorColor: D.accent,
+                        cursorColor: D.fg,
                         decoration: InputDecoration(
                           isDense: true,
                           hintText: 'Search model or provider',
@@ -2482,7 +2518,7 @@ class AttachChip extends StatelessWidget {
             end: -6,
             child: Material(
               color: D.surfaceHi,
-              shape: const CircleBorder(side: BorderSide(color: D.bg, width: 2)),
+              shape: const CircleBorder(),
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: () {
@@ -2501,7 +2537,7 @@ class AttachChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: D.surfaceHi,
         borderRadius: BorderRadius.circular(D.rSm),
-        border: Border.all(color: a.error == null ? D.borderSoft : D.danger),
+        
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         a.uploading
@@ -2584,7 +2620,6 @@ class _MediaCardState extends State<MediaCard> {
     return DCard(
       color: D.surfaceHi,
       radius: D.rMd,
-      border: D.borderSoft,
       pad: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(D.rMd),
@@ -2607,7 +2642,7 @@ class _MediaCardState extends State<MediaCard> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(children: [
-              ic(_fileIcon(name), size: 18, color: D.accent),
+              ic(_fileIcon(name), size: 18, color: D.accentInk),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2696,13 +2731,13 @@ class _PageBar extends StatelessWidget {
         radius: 26,
                 child: Row(children: [
           DIconBtn(
-            icon: tb.ArrowRight.new,
+            icon: tb.ArrowLeft.new,
             size: 40,
             tooltip: 'Back',
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           const SizedBox(width: 6),
-          Expanded(child: Text(title, textDirection: dDirOf(title), style: txt(17, weight: FontWeight.w700))),
+          Expanded(child: Text(title, textDirection: dDirOf(title), style: txt(21, weight: FontWeight.w700))),
         ]),
       );
 }
@@ -2809,11 +2844,10 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: active ? D.accentWash : D.surfaceHi,
+                  color: active ? D.accent : D.surfaceHi,
                   borderRadius: BorderRadius.circular(D.rSm),
-                  border: Border.all(color: active ? D.accentDim.withValues(alpha: 0.5) : D.borderSoft),
                 ),
-                child: Center(child: ic(active ? tb.PlugConnected.new : tb.World.new, size: 17, color: active ? D.accent : D.muted)),
+                child: Center(child: ic(active ? tb.PlugConnected.new : tb.World.new, size: 17, color: active ? D.onAccent : D.muted)),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -2838,7 +2872,7 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
               else if (active)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 7),
-                  child: ic(tb.CircleCheck.new, size: 19, color: D.accent),
+                  child: ic(tb.CircleCheck.new, size: 19, color: D.accentDim),
                 ),
               DIconBtn(icon: tb.Edit.new, size: 36, tooltip: 'Edit', onPressed: busy ? null : () => _edit(c)),
             ]),
@@ -2860,16 +2894,12 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
                 Container(
                   width: 36,
                   height: 36,
-                  decoration: BoxDecoration(
-                    color: D.surfaceHi,
-                    borderRadius: BorderRadius.circular(D.rSm),
-                    border: Border.all(color: D.borderSoft),
-                  ),
-                  child: Center(child: ic(tb.Plus.new, size: 17, color: D.accent)),
+                  decoration: const BoxDecoration(color: D.accent, shape: BoxShape.circle),
+                  child: Center(child: ic(tb.Plus.new, size: 18, color: D.onAccent)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                    child: Text('Add gateway', textDirection: TextDirection.ltr, style: txt(14.5, weight: FontWeight.w600, color: D.accent))),
+                    child: Text('Add gateway', textDirection: TextDirection.ltr, style: txt(14.5, weight: FontWeight.w600, color: D.fg))),
               ]),
             ),
           ),
@@ -2893,7 +2923,6 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
                         decoration: BoxDecoration(
                           color: D.danger.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(D.rSm),
-                          border: Border.all(color: D.danger.withValues(alpha: 0.4)),
                         ),
                         child: Row(children: [
                           ic(tb.AlertCircle.new, size: 15, color: D.danger),
@@ -2904,26 +2933,24 @@ class _ConnectionsPageState extends State<ConnectionsPage> {
                       const SizedBox(height: 12),
                     ],
                     const DSection('Saved gateways'),
-                    DGlass(
-                      tint: G.panelTint,
-          panel: true,
-                      pad: const EdgeInsets.symmetric(vertical: 3),
-                      child: Column(children: [
-                        for (var i = 0; i < conns.length; i++) ...[
-                          if (i > 0)
-                            Container(
-                                height: 1,
-                                margin: const EdgeInsets.symmetric(horizontal: 12),
-                                color: D.borderSoft),
-                          _row(conns[i]),
-                        ],
-                        if (conns.isNotEmpty)
-                          Container(
-                              height: 1,
-                              margin: const EdgeInsets.symmetric(horizontal: 12),
-                              color: D.borderSoft),
-                        _addRow(),
-                      ]),
+                    for (final c in conns)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Material(
+                          color: D.surface,
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                          child: _row(c),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Material(
+                        color: D.surface,
+                        clipBehavior: Clip.antiAlias,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                        child: _addRow(),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Padding(
@@ -3071,7 +3098,7 @@ class _ConnectionEditorPageState extends State<ConnectionEditorPage> {
               obscureText: obscureField,
               textDirection: TextDirection.ltr,
               style: txt(14.5),
-              cursorColor: D.accent,
+              cursorColor: D.fg,
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
@@ -3133,7 +3160,6 @@ class _ConnectionEditorPageState extends State<ConnectionEditorPage> {
                       decoration: BoxDecoration(
                         color: D.danger.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(D.rSm),
-                        border: Border.all(color: D.danger.withValues(alpha: 0.4)),
                       ),
                       child: Row(children: [
                         ic(tb.AlertCircle.new, size: 15, color: D.danger),
@@ -3149,7 +3175,7 @@ class _ConnectionEditorPageState extends State<ConnectionEditorPage> {
                       decoration: BoxDecoration(
                         color: D.ok.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(D.rSm),
-                        border: Border.all(color: D.ok.withValues(alpha: 0.4)),
+
                       ),
                       child: Row(children: [
                         ic(tb.CircleCheck.new, size: 15, color: D.ok),
